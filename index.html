@@ -1,0 +1,969 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#080D1A">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Grand Livre — Budget par enveloppes</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600;9..144,700&family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+
+:root{
+  --bg:#080D1A;
+  --bg-2:#0C1428;
+  --surface:rgba(255,255,255,0.045);
+  --surface-2:rgba(255,255,255,0.075);
+  --stroke:rgba(255,255,255,0.09);
+  --stroke-soft:rgba(255,255,255,0.06);
+  --paper:#EEF2FC;
+  --paper-dim:#DCE4F5;
+  --ink:#EEF2FC;
+  --ink-dim:#9FB0D6;
+  --muted:#6E80AC;
+  --blue:#5C8DFF;
+  --violet:#8B7CFA;
+  --gold:#5C8DFF;
+  --brick:#FF6E86;
+  --teal:#38D6C6;
+  --font-display:'Fraunces', ui-serif, Georgia, serif;
+  --font-body:'IBM Plex Sans', -apple-system, system-ui, sans-serif;
+  --font-mono:'IBM Plex Mono', ui-monospace, monospace;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+html,body{margin:0;padding:0;height:100%;}
+body{
+  background:var(--bg);
+  color:var(--ink);
+  font-family:var(--font-body);
+  overscroll-behavior:none;
+  -webkit-font-smoothing:antialiased;
+}
+#app{
+  max-width:480px;
+  margin:0 auto;
+  min-height:100vh;
+  min-height:100dvh;
+  display:flex;
+  flex-direction:column;
+  position:relative;
+  isolation:isolate;
+  background:var(--bg);
+  overflow-x:hidden;
+}
+#app::before{
+  content:'';
+  position:fixed;
+  top:0;left:0;right:0;
+  max-width:480px;margin:0 auto;
+  height:560px;
+  z-index:-1;
+  pointer-events:none;
+  background:
+    radial-gradient(480px 380px at 12% -8%, rgba(92,141,255,0.38), transparent 60%),
+    radial-gradient(420px 340px at 100% 8%, rgba(139,124,250,0.30), transparent 60%),
+    radial-gradient(360px 300px at 55% 30%, rgba(56,214,198,0.16), transparent 65%);
+  filter:blur(10px);
+}
+#app::after{
+  content:'';
+  position:fixed;inset:0;
+  max-width:480px;margin:0 auto;
+  z-index:-1;pointer-events:none;
+  background:linear-gradient(180deg, transparent 0%, var(--bg) 46%);
+}
+
+/* ---------- Header ---------- */
+header.top{
+  padding:40px 24px 28px;
+  position:relative;
+}
+header.top .eyebrow{
+  font-family:var(--font-mono);
+  font-size:10.5px;
+  letter-spacing:.18em;
+  text-transform:uppercase;
+  color:var(--muted);
+  margin:0 0 12px;
+  display:flex;align-items:center;gap:8px;
+}
+header.top .eyebrow::before{
+  content:'';width:6px;height:6px;border-radius:50%;
+  background:linear-gradient(135deg,var(--blue),var(--violet));
+  box-shadow:0 0 10px rgba(92,141,255,.8);
+}
+header.top .total{
+  font-family:var(--font-display);
+  font-weight:600;
+  font-size:46px;
+  margin:0;
+  line-height:1.12;
+  font-variant-numeric:tabular-nums;
+  letter-spacing:-.015em;
+  background:linear-gradient(100deg, #FFFFFF 10%, #B9CBFF 55%, #8B7CFA 100%);
+  -webkit-background-clip:text;
+  background-clip:text;
+  -webkit-text-fill-color:transparent;
+  width:fit-content;
+}
+header.top .sub{
+  margin:18px 0 0;
+  display:flex;
+  gap:10px;
+  flex-wrap:wrap;
+}
+header.top .sub span{
+  font-size:12.5px;
+  color:var(--ink-dim);
+  background:var(--surface);
+  border:1px solid var(--stroke);
+  padding:7px 13px;
+  border-radius:100px;
+  backdrop-filter:blur(8px);
+}
+header.top .sub b{color:var(--ink);font-weight:600;}
+
+/* ---------- Pages ---------- */
+main{flex:1;padding:26px 18px 116px;}
+.page{display:none;animation:fade .3s cubic-bezier(.22,.61,.36,1);}
+.page.active{display:block;}
+@keyframes fade{from{opacity:0;transform:translateY(10px);}to{opacity:1;transform:none;}}
+
+h2.page-title{
+  font-family:var(--font-display);
+  font-size:25px;
+  font-weight:600;
+  margin:2px 0 20px;
+  letter-spacing:-.01em;
+}
+
+/* ---------- Cards générales (glass) ---------- */
+.card{
+  background:linear-gradient(165deg, rgba(255,255,255,0.06), rgba(255,255,255,0.02));
+  border:1px solid var(--stroke);
+  border-radius:20px;
+  padding:22px;
+  margin-bottom:16px;
+  backdrop-filter:blur(16px);
+  box-shadow:0 1px 0 rgba(255,255,255,.05) inset, 0 20px 40px -24px rgba(0,0,0,.6);
+}
+.card h3{margin:0 0 16px;font-size:12px;text-transform:uppercase;letter-spacing:.11em;color:var(--muted);font-weight:600;display:flex;align-items:center;gap:8px;}
+
+.stat-row{display:flex;gap:12px;margin-bottom:16px;}
+.stat-box{
+  flex:1;
+  background:linear-gradient(165deg, rgba(255,255,255,0.06), rgba(255,255,255,0.02));
+  border:1px solid var(--stroke);
+  border-radius:20px;
+  padding:18px;
+  position:relative;
+  overflow:hidden;
+  backdrop-filter:blur(16px);
+}
+.stat-box::before{
+  content:'';position:absolute;top:0;left:0;right:0;height:2px;
+  background:linear-gradient(90deg,var(--blue),var(--violet));
+  opacity:.6;
+}
+.stat-box .label{font-size:10.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.07em;margin-bottom:10px;font-family:var(--font-mono);}
+.stat-box .val{font-family:var(--font-display);font-size:21px;font-weight:600;font-variant-numeric:tabular-nums;}
+.stat-box .val.gold{color:var(--blue);}
+.stat-box .val.brick{color:var(--brick);}
+
+/* ---------- Enveloppe (élément signature) ---------- */
+.envelope{
+  position:relative;
+  margin-bottom:24px;
+  border-radius:6px 6px 20px 20px;
+  background:linear-gradient(175deg, var(--paper), var(--paper-dim));
+  color:#1C2A44;
+  overflow:visible;
+  box-shadow:0 16px 32px -10px rgba(4,8,20,.55), 0 2px 0 rgba(255,255,255,.5) inset;
+  transition:transform .18s ease;
+}
+.envelope .flap{
+  height:52px;
+  background:linear-gradient(160deg, #F4F7FE, var(--paper-dim));
+  clip-path:polygon(0 0, 50% 80%, 100% 0, 100% 100%, 0 100%);
+  border-radius:6px 6px 0 0;
+  position:relative;
+}
+.envelope .flap::after{
+  content:'';position:absolute;left:50%;top:8px;transform:translateX(-50%);
+  width:34px;height:3px;border-radius:3px;background:var(--seal-color,var(--blue));opacity:.55;
+}
+.envelope .body{padding:12px 22px 22px;}
+.envelope .row1{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;}
+.envelope .nom{font-family:var(--font-display);font-weight:600;font-size:18.5px;margin:0;}
+.envelope .seal{
+  width:52px;height:52px;border-radius:50%;
+  background:conic-gradient(var(--seal-color,var(--blue)) calc(var(--pct,0)*1%), rgba(28,42,68,.14) 0);
+  display:flex;align-items:center;justify-content:center;
+  flex-shrink:0;
+  position:relative;
+  box-shadow:0 4px 10px -4px rgba(0,0,0,.35);
+}
+.envelope .seal::before{
+  content:'';position:absolute;inset:6px;border-radius:50%;
+  background:var(--paper);
+  box-shadow:inset 0 1px 2px rgba(0,0,0,.08);
+}
+.envelope .seal span{position:relative;z-index:1;font-family:var(--font-mono);font-size:11px;font-weight:700;color:#1C2A44;}
+.envelope .solde{
+  font-family:var(--font-mono);
+  font-size:29px;font-weight:600;
+  margin:16px 0 6px;
+  font-variant-numeric:tabular-nums;
+  letter-spacing:-.01em;
+}
+.envelope .solde.neg{color:var(--brick);}
+.envelope .objectif-txt{font-size:11.5px;color:#57699190;color:#5B6C90;margin-bottom:14px;font-family:var(--font-mono);}
+.envelope .stitch{
+  height:7px;border-radius:8px;background:rgba(28,42,68,.10);
+  overflow:hidden;margin-bottom:18px;
+  position:relative;
+}
+.envelope .stitch-fill{height:100%;border-radius:8px;background:linear-gradient(90deg, var(--seal-color,var(--blue)), var(--teal));transition:width .3s ease;}
+.envelope .stitch-fill.over{background:linear-gradient(90deg,var(--brick),#FF8FA0);}
+.envelope .actions{display:flex;gap:9px;}
+.envelope .actions button{flex:1;}
+
+/* ---------- Boutons ---------- */
+button{font-family:var(--font-body);}
+.btn{
+  border:none;border-radius:14px;padding:13px 16px;
+  font-size:13.5px;font-weight:600;cursor:pointer;
+  background:var(--surface-2);color:var(--ink);
+  border:1px solid var(--stroke);
+  transition:transform .12s ease, box-shadow .12s ease;
+}
+.btn:active{transform:scale(.96);}
+.btn.primary{
+  background:linear-gradient(135deg, var(--blue), var(--violet));
+  color:#fff;border-color:transparent;
+  box-shadow:0 10px 24px -10px rgba(92,141,255,.65);
+}
+.btn.danger{background:rgba(255,110,134,.08);color:var(--brick);border-color:rgba(255,110,134,.3);}
+.btn.ghost-dark{background:rgba(28,42,68,.07);color:#1C2A44;border:1px solid rgba(28,42,68,.13);}
+.btn.ghost-dark.spend{background:rgba(255,110,134,.15);color:#9A2F44;border-color:rgba(255,110,134,.3);}
+.btn.block{width:100%;}
+.btn.small{padding:9px 11px;font-size:12px;}
+
+.fab-new{
+  width:100%;padding:17px;border-radius:18px;
+  background:var(--surface);
+  border:1.5px dashed var(--stroke);
+  color:var(--ink-dim);font-size:14px;font-weight:600;
+  margin-bottom:20px;cursor:pointer;
+  backdrop-filter:blur(10px);
+  transition:border-color .15s ease, color .15s ease;
+}
+.fab-new:active{transform:scale(.98);}
+
+/* ---------- Formulaires ---------- */
+label{display:block;font-size:11.5px;color:var(--muted);margin:16px 0 7px;text-transform:uppercase;letter-spacing:.06em;font-family:var(--font-mono);}
+label:first-child{margin-top:0;}
+input[type=text], input[type=number], input[type=date], select{
+  width:100%;padding:13px 14px;border-radius:13px;
+  border:1px solid var(--stroke);background:rgba(255,255,255,.03);
+  color:var(--ink);font-size:15px;font-family:var(--font-mono);
+}
+input:focus, select:focus{outline:none;border-color:var(--blue);box-shadow:0 0 0 3px rgba(92,141,255,.18);}
+input::placeholder{color:var(--muted);}
+select{font-family:var(--font-body);}
+.swatches{display:flex;gap:11px;margin-top:9px;flex-wrap:wrap;}
+.swatch{width:32px;height:32px;border-radius:50%;cursor:pointer;border:2px solid transparent;box-shadow:0 2px 6px rgba(0,0,0,.3);transition:transform .12s ease;}
+.swatch.sel{border-color:#fff;transform:scale(1.12);}
+
+/* ---------- Historique / transactions ---------- */
+.tx{
+  display:flex;align-items:center;gap:14px;
+  padding:14px 4px;border-bottom:1px solid var(--stroke-soft);
+}
+.tx:last-child{border-bottom:none;}
+.tx .dot{width:9px;height:9px;border-radius:50%;flex-shrink:0;}
+.tx .dot.apport{background:var(--teal);box-shadow:0 0 8px rgba(56,214,198,.6);}
+.tx .dot.depense{background:var(--brick);box-shadow:0 0 8px rgba(255,110,134,.6);}
+.tx .dot.allocation{background:var(--blue);box-shadow:0 0 8px rgba(92,141,255,.6);}
+.tx .dot.retrait{background:var(--muted);}
+.tx .info{flex:1;min-width:0;}
+.tx .info .desc{font-size:14px;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.tx .info .meta{font-size:11px;color:var(--muted);font-family:var(--font-mono);margin-top:3px;}
+.tx .montant{font-family:var(--font-mono);font-weight:600;font-size:14px;font-variant-numeric:tabular-nums;flex-shrink:0;}
+.tx .montant.pos{color:var(--teal);}
+.tx .montant.neg{color:var(--brick);}
+.empty{color:var(--muted);font-size:13px;text-align:center;padding:38px 10px;}
+
+/* ---------- Barres mini (dashboard) ---------- */
+.mini-bar{height:6px;border-radius:6px;background:rgba(255,255,255,.06);overflow:hidden;margin-top:8px;}
+.mini-bar-fill{height:100%;border-radius:6px;transition:width .3s ease;}
+
+/* ---------- Nav du bas ---------- */
+nav.bottom{
+  position:fixed;bottom:0;left:0;right:0;
+  max-width:480px;margin:0 auto;
+  background:rgba(8,13,26,.78);backdrop-filter:blur(20px);
+  border-top:1px solid var(--stroke);
+  display:flex;padding:10px 10px calc(10px + env(safe-area-inset-bottom));
+  z-index:50;
+  gap:4px;
+}
+nav.bottom button{
+  flex:1;background:none;border:none;color:var(--muted);
+  display:flex;flex-direction:column;align-items:center;gap:5px;
+  padding:9px 2px;cursor:pointer;font-size:10.5px;font-family:var(--font-body);font-weight:600;
+  border-radius:14px;
+  position:relative;
+  transition:color .15s ease;
+}
+nav.bottom button.active{
+  color:#fff;
+  background:linear-gradient(135deg, rgba(92,141,255,.28), rgba(139,124,250,.22));
+}
+nav.bottom button.active svg{stroke:#fff;filter:drop-shadow(0 0 6px rgba(92,141,255,.6));}
+nav.bottom svg{width:21px;height:21px;stroke:currentColor;fill:none;stroke-width:1.7;transition:transform .15s ease;}
+nav.bottom button.active svg{transform:translateY(-1px);}
+
+/* ---------- Modal ---------- */
+.overlay{
+  position:fixed;inset:0;background:rgba(3,6,14,.72);
+  backdrop-filter:blur(4px);
+  display:none;align-items:flex-end;justify-content:center;z-index:100;
+}
+.overlay.show{display:flex;}
+.sheet{
+  background:linear-gradient(175deg, #101B33, #0B1428);
+  border:1px solid var(--stroke);
+  border-radius:26px 26px 0 0;padding:28px 24px calc(28px + env(safe-area-inset-bottom));
+  width:100%;max-width:480px;max-height:88vh;overflow-y:auto;
+  animation:up .25s cubic-bezier(.22,.61,.36,1);
+  position:relative;
+  box-shadow:0 -20px 60px -20px rgba(0,0,0,.6);
+}
+.sheet::before{
+  content:'';position:absolute;top:10px;left:50%;transform:translateX(-50%);
+  width:36px;height:4px;border-radius:4px;background:var(--stroke);
+}
+@keyframes up{from{transform:translateY(28px);opacity:0;}to{transform:none;opacity:1;}}
+.sheet h3{font-family:var(--font-display);font-size:20px;margin:8px 0 6px;font-weight:600;}
+.sheet .hint{font-size:12.5px;color:var(--muted);margin-bottom:6px;}
+.sheet-actions{display:flex;gap:10px;margin-top:22px;}
+.sheet-actions .btn{flex:1;}
+.close-x{position:absolute;top:18px;right:20px;background:rgba(255,255,255,.06);border:none;color:var(--muted);font-size:16px;cursor:pointer;width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;}
+</style>
+</head>
+<body>
+<div id="app">
+
+  <header class="top">
+    <p class="eyebrow">Solde du compte</p>
+    <p class="total" id="hdrTotal">0,00 €</p>
+    <p class="sub">
+      <span>Non affecté : <b id="hdrNonAffecte">0,00 €</b></span>
+      <span>Enveloppes : <b id="hdrEnveloppes">0,00 €</b></span>
+    </p>
+  </header>
+
+  <main>
+
+    <!-- TABLEAU DE BORD -->
+    <section class="page" id="page-dashboard">
+      <h2 class="page-title">Tableau de bord</h2>
+      <div class="stat-row">
+        <div class="stat-box"><div class="label">Dépensé ce mois</div><div class="val brick" id="statMoisDepense">0,00 €</div></div>
+        <div class="stat-box"><div class="label">Ajouté ce mois</div><div class="val gold" id="statMoisApport">0,00 €</div></div>
+      </div>
+      <div class="card">
+        <h3>Enveloppes</h3>
+        <div id="dashEnveloppes"><p class="empty">Aucune enveloppe pour l'instant.</p></div>
+      </div>
+      <div class="card">
+        <h3>Dernières opérations</h3>
+        <div id="dashTx"><p class="empty">Aucune opération récente.</p></div>
+      </div>
+    </section>
+
+    <!-- ENVELOPPES -->
+    <section class="page" id="page-enveloppes">
+      <h2 class="page-title">Enveloppes</h2>
+      <button class="fab-new" id="btnNewEnv">+ Créer une nouvelle enveloppe</button>
+      <div id="listEnveloppes"><p class="empty">Créez votre première enveloppe pour répartir votre argent.</p></div>
+    </section>
+
+    <!-- DÉPENSES -->
+    <section class="page" id="page-depenses">
+      <h2 class="page-title">Dépenses</h2>
+      <div class="card">
+        <h3>Nouvelle dépense</h3>
+        <label>Enveloppe</label>
+        <select id="depEnveloppe"></select>
+        <label>Montant</label>
+        <input type="number" id="depMontant" placeholder="0,00" step="0.01" min="0">
+        <label>Description</label>
+        <input type="text" id="depDescription" placeholder="Ex. Courses, essence…">
+        <label>Date</label>
+        <input type="date" id="depDate">
+        <button class="btn primary block" style="margin-top:16px;" id="btnAddDepense">Enregistrer la dépense</button>
+      </div>
+      <div class="card">
+        <h3>Historique des dépenses</h3>
+        <label style="margin-top:0;">Filtrer par enveloppe</label>
+        <select id="filtreEnvDep"><option value="all">Toutes les enveloppes</option></select>
+        <div id="listDepenses" style="margin-top:8px;"><p class="empty">Aucune dépense enregistrée.</p></div>
+      </div>
+    </section>
+
+    <!-- COMPTE -->
+    <section class="page" id="page-compte">
+      <h2 class="page-title">Compte</h2>
+      <div class="stat-row">
+        <div class="stat-box"><div class="label">Total</div><div class="val" id="compteTotal">0,00 €</div></div>
+        <div class="stat-box"><div class="label">Non affecté</div><div class="val gold" id="compteNonAffecte">0,00 €</div></div>
+      </div>
+      <button class="btn primary block" id="btnAjoutArgent" style="margin-bottom:16px;">+ Ajouter de l'argent au compte</button>
+      <div class="card">
+        <h3>Historique complet</h3>
+        <div id="listHistorique"><p class="empty">Aucune opération pour l'instant.</p></div>
+      </div>
+      <button class="btn danger block" id="btnResetAll" style="margin-top:4px;">Réinitialiser toutes les données</button>
+    </section>
+
+  </main>
+
+  <nav class="bottom">
+    <button class="nav-btn active" data-page="dashboard">
+      <svg viewBox="0 0 24 24"><rect x="3" y="3" width="8" height="8" rx="1.5"/><rect x="13" y="3" width="8" height="5" rx="1.5"/><rect x="13" y="12" width="8" height="9" rx="1.5"/><rect x="3" y="15" width="8" height="6" rx="1.5"/></svg>
+      Tableau
+    </button>
+    <button class="nav-btn" data-page="enveloppes">
+      <svg viewBox="0 0 24 24"><rect x="2.5" y="6" width="19" height="14" rx="2"/><path d="M2.5 7l9.5 7 9.5-7"/></svg>
+      Enveloppes
+    </button>
+    <button class="nav-btn" data-page="depenses">
+      <svg viewBox="0 0 24 24"><path d="M12 3v14M6 12l6 6 6-6"/><path d="M4 21h16"/></svg>
+      Dépenses
+    </button>
+    <button class="nav-btn" data-page="compte">
+      <svg viewBox="0 0 24 24"><path d="M3 10l9-6 9 6"/><rect x="5" y="10" width="14" height="9" rx="1"/><path d="M9 19v-5M15 19v-5"/></svg>
+      Compte
+    </button>
+  </nav>
+</div>
+
+<!-- Onboarding -->
+<div class="overlay" id="onboardOverlay">
+  <div class="sheet">
+    <h3>Bienvenue dans votre Grand Livre</h3>
+    <p class="hint">Pour commencer, indiquez le solde actuel de votre compte. Vous répartirez ensuite cette somme dans des enveloppes.</p>
+    <label>Solde de départ</label>
+    <input type="number" id="onboardSolde" placeholder="0,00" step="0.01" min="0">
+    <div class="sheet-actions">
+      <button class="btn primary block" id="btnOnboardValider">Valider</button>
+    </div>
+  </div>
+</div>
+
+<!-- Nouvelle enveloppe -->
+<div class="overlay" id="envOverlay">
+  <div class="sheet">
+    <button class="close-x" data-close="envOverlay">✕</button>
+    <h3>Nouvelle enveloppe</h3>
+    <label>Nom</label>
+    <input type="text" id="envNom" placeholder="Ex. Courses, Loisirs…">
+    <label>Objectif mensuel (optionnel)</label>
+    <input type="number" id="envObjectif" placeholder="0,00" step="0.01" min="0">
+    <label>Couleur</label>
+    <div class="swatches" id="envSwatches"></div>
+    <div class="sheet-actions">
+      <button class="btn primary block" id="btnEnvValider">Créer l'enveloppe</button>
+    </div>
+  </div>
+</div>
+
+<!-- Ajouter des fonds à une enveloppe -->
+<div class="overlay" id="fundsOverlay">
+  <div class="sheet">
+    <button class="close-x" data-close="fundsOverlay">✕</button>
+    <h3 id="fundsTitle">Ajouter des fonds</h3>
+    <p class="hint" id="fundsHint">Disponible non affecté : <b id="fundsDispo">0,00 €</b></p>
+    <label>Montant à transférer</label>
+    <input type="number" id="fundsMontant" placeholder="0,00" step="0.01" min="0">
+    <div class="sheet-actions">
+      <button class="btn primary block" id="btnFundsValider">Transférer</button>
+    </div>
+  </div>
+</div>
+
+<!-- Ajouter de l'argent au compte -->
+<div class="overlay" id="compteOverlay">
+  <div class="sheet">
+    <button class="close-x" data-close="compteOverlay">✕</button>
+    <h3>Ajouter de l'argent</h3>
+    <label>Montant</label>
+    <input type="number" id="compteMontant" placeholder="0,00" step="0.01" min="0">
+    <label>Description (optionnel)</label>
+    <input type="text" id="compteDescription" placeholder="Ex. Salaire, virement…">
+    <div class="sheet-actions">
+      <button class="btn primary block" id="btnCompteValider">Ajouter</button>
+    </div>
+  </div>
+</div>
+
+<!-- Supprimer enveloppe -->
+<div class="overlay" id="delOverlay">
+  <div class="sheet">
+    <button class="close-x" data-close="delOverlay">✕</button>
+    <h3>Supprimer l'enveloppe ?</h3>
+    <p class="hint">Le solde restant sera reversé au montant non affecté du compte.</p>
+    <div class="sheet-actions">
+      <button class="btn ghost-dark block" data-close="delOverlay">Annuler</button>
+      <button class="btn danger block" id="btnDelValider">Supprimer</button>
+    </div>
+  </div>
+</div>
+
+<!-- Réinitialiser toutes les données -->
+<div class="overlay" id="resetOverlay">
+  <div class="sheet">
+    <button class="close-x" data-close="resetOverlay">✕</button>
+    <h3>Tout réinitialiser ?</h3>
+    <p class="hint">Le compte, toutes les enveloppes et tout l'historique seront supprimés définitivement. Cette action est irréversible.</p>
+    <div class="sheet-actions">
+      <button class="btn ghost-dark block" data-close="resetOverlay">Annuler</button>
+      <button class="btn danger block" id="btnResetValider">Tout supprimer</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+"use strict";
+
+const STORAGE_KEY = "grandLivreData_v1";
+const COLORS = ["#D4A72C","#4F9D7C","#4C7EA8","#C1553B","#8B6FB3","#B4A16C"];
+let selectedColor = COLORS[0];
+let pendingEnvId = null; // pour ajout de fonds / suppression
+
+function uid(){ return Date.now().toString(36)+Math.random().toString(36).slice(2,7); }
+
+function defaultState(){
+  return { onboarded:false, compte:{soldeInitial:0, nonAffecte:0}, enveloppes:[], transactions:[] };
+}
+
+let state = load();
+
+function load(){
+  try{
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if(!raw) return defaultState();
+    const parsed = JSON.parse(raw);
+    return Object.assign(defaultState(), parsed);
+  }catch(e){ return defaultState(); }
+}
+function save(){ localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
+
+function fmt(n){
+  n = Number(n)||0;
+  return n.toLocaleString('fr-FR', {minimumFractionDigits:2, maximumFractionDigits:2}) + " €";
+}
+function fmtDate(iso){
+  const d = new Date(iso);
+  return d.toLocaleDateString('fr-FR', {day:'2-digit', month:'short', year:'numeric'});
+}
+function todayISO(){
+  const d = new Date();
+  return d.toISOString().slice(0,10);
+}
+
+function totalEnveloppes(){
+  return state.enveloppes.reduce((s,e)=>s+e.solde,0);
+}
+function totalCompte(){
+  return state.compte.nonAffecte + totalEnveloppes();
+}
+
+function addTransaction(type, montant, enveloppeId, description){
+  state.transactions.unshift({
+    id: uid(), date: new Date().toISOString(), type, montant, enveloppeId: enveloppeId||null,
+    description: description || ""
+  });
+}
+
+/* ---------------- Rendu global (header) ---------------- */
+function renderHeader(){
+  document.getElementById('hdrTotal').textContent = fmt(totalCompte());
+  const hdrNA = document.getElementById('hdrNonAffecte');
+  hdrNA.textContent = fmt(state.compte.nonAffecte);
+  hdrNA.style.color = state.compte.nonAffecte < 0 ? 'var(--brick)' : '';
+  document.getElementById('hdrEnveloppes').textContent = fmt(totalEnveloppes());
+}
+
+/* ---------------- Dashboard ---------------- */
+function currentMonthKey(){
+  const d = new Date();
+  return d.getFullYear()+"-"+d.getMonth();
+}
+function renderDashboard(){
+  const mk = currentMonthKey();
+  let moisDepense = 0, moisApport = 0;
+  state.transactions.forEach(t=>{
+    const d = new Date(t.date);
+    const k = d.getFullYear()+"-"+d.getMonth();
+    if(k===mk){
+      if(t.type==='depense') moisDepense += t.montant;
+      if(t.type==='apport') moisApport += t.montant;
+    }
+  });
+  document.getElementById('statMoisDepense').textContent = fmt(moisDepense);
+  document.getElementById('statMoisApport').textContent = fmt(moisApport);
+
+  const dashEnv = document.getElementById('dashEnveloppes');
+  if(state.enveloppes.length===0){
+    dashEnv.innerHTML = '<p class="empty">Aucune enveloppe pour l\'instant.</p>';
+  } else {
+    const maxSolde = Math.max(1, ...state.enveloppes.map(e=>Math.abs(e.solde)));
+    dashEnv.innerHTML = state.enveloppes.map(e=>{
+      const pct = e.objectif>0 ? Math.min(100, Math.round(e.solde/e.objectif*100)) : null;
+      const barWidth = Math.min(100, Math.round(Math.abs(e.solde)/maxSolde*100));
+      return `<div style="padding:12px 4px;border-bottom:1px solid var(--stroke-soft);">
+        <div class="tx" style="padding:0;border:none;">
+          <div class="dot" style="background:${e.couleur};box-shadow:0 0 8px ${e.couleur}99;"></div>
+          <div class="info"><div class="desc">${escapeHtml(e.nom)}</div>
+          <div class="meta">${pct!==null ? pct+'% de l\'objectif' : 'Sans objectif'}</div></div>
+          <div class="montant ${e.solde<0?'neg':'pos'}">${fmt(e.solde)}</div>
+        </div>
+        <div class="mini-bar"><div class="mini-bar-fill" style="width:${barWidth}%;background:linear-gradient(90deg,${e.couleur},var(--teal));"></div></div>
+      </div>`;
+    }).join('');
+  }
+
+  const dashTx = document.getElementById('dashTx');
+  const recent = state.transactions.slice(0,5);
+  if(recent.length===0){
+    dashTx.innerHTML = '<p class="empty">Aucune opération récente.</p>';
+  } else {
+    dashTx.innerHTML = recent.map(txRowHtml).join('');
+  }
+}
+
+function txLabel(t){
+  const env = state.enveloppes.find(e=>e.id===t.enveloppeId);
+  if(t.type==='depense') return (t.description||'Dépense') + (env? ' · '+env.nom : '');
+  if(t.type==='allocation') return 'Transfert vers '+(env?env.nom:'enveloppe');
+  if(t.type==='retrait') return 'Retour depuis '+(env?env.nom:'enveloppe');
+  if(t.type==='apport') return t.description || 'Ajout au compte';
+  return t.description||'';
+}
+function txRowHtml(t){
+  const sign = (t.type==='depense'||t.type==='allocation') ? '-' : '+';
+  const cls = (t.type==='depense'||t.type==='allocation') ? 'neg' : 'pos';
+  return `<div class="tx">
+    <div class="dot ${t.type}"></div>
+    <div class="info"><div class="desc">${escapeHtml(txLabel(t))}</div><div class="meta">${fmtDate(t.date)}</div></div>
+    <div class="montant ${cls}">${sign}${fmt(t.montant)}</div>
+  </div>`;
+}
+
+function escapeHtml(s){
+  const d = document.createElement('div'); d.textContent = s; return d.innerHTML;
+}
+
+/* ---------------- Enveloppes ---------------- */
+function renderEnveloppesPage(){
+  const list = document.getElementById('listEnveloppes');
+  if(state.enveloppes.length===0){
+    list.innerHTML = '<p class="empty">Créez votre première enveloppe pour répartir votre argent.</p>';
+    return;
+  }
+  list.innerHTML = state.enveloppes.map(e=>{
+    const pct = e.objectif>0 ? Math.round(e.solde/e.objectif*100) : null;
+    const over = pct!==null && pct>100;
+    const barPct = pct===null ? 0 : Math.min(100,pct);
+    const ringPct = pct===null ? 100 : Math.min(100, Math.max(0,pct));
+    return `<div class="envelope" style="--seal-color:${e.couleur}">
+      <div class="flap"></div>
+      <div class="body">
+        <div class="row1">
+          <div>
+            <p class="nom">${escapeHtml(e.nom)}</p>
+          </div>
+          <div class="seal" style="--pct:${ringPct}"><span>${pct!==null? pct+'%':'—'}</span></div>
+        </div>
+        <div class="solde ${e.solde<0?'neg':''}">${fmt(e.solde)}</div>
+        <div class="objectif-txt">${e.objectif>0 ? 'Objectif : '+fmt(e.objectif) : 'Sans objectif défini'}</div>
+        ${e.objectif>0 ? `<div class="stitch"><div class="stitch-fill ${over?'over':''}" style="width:${barPct}%"></div></div>` : ''}
+        <div class="actions">
+          <button class="btn ghost-dark small" data-action="fund" data-id="${e.id}">+ Fonds</button>
+          <button class="btn ghost-dark spend small" data-action="spend" data-id="${e.id}">Dépenser</button>
+          <button class="btn ghost-dark small" data-action="del" data-id="${e.id}" style="flex:0 0 auto;padding:8px 10px;">🗑</button>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+/* ---------------- Dépenses ---------------- */
+function refreshEnvelopeSelects(){
+  const selDep = document.getElementById('depEnveloppe');
+  const selFiltre = document.getElementById('filtreEnvDep');
+  const prevDep = selDep.value;
+  const prevFiltre = selFiltre.value;
+  const opts = state.enveloppes.map(e=>`<option value="${e.id}">${escapeHtml(e.nom)}</option>`).join('');
+  selDep.innerHTML = '<option value="">Aucune (débit direct du compte)</option>' + opts;
+  selFiltre.innerHTML = '<option value="all">Toutes</option><option value="none">Sans enveloppe</option>' + opts;
+  if([...selDep.options].some(o=>o.value===prevDep)) selDep.value = prevDep;
+  if([...selFiltre.options].some(o=>o.value===prevFiltre)) selFiltre.value = prevFiltre;
+}
+
+function renderDepensesPage(){
+  refreshEnvelopeSelects();
+  if(!document.getElementById('depDate').value) document.getElementById('depDate').value = todayISO();
+  renderListeDepenses();
+}
+function renderListeDepenses(){
+  const filtre = document.getElementById('filtreEnvDep').value;
+  const list = document.getElementById('listDepenses');
+  let deps = state.transactions.filter(t=>t.type==='depense');
+  if(filtre==='none') deps = deps.filter(t=>!t.enveloppeId);
+  else if(filtre && filtre!=='all') deps = deps.filter(t=>t.enveloppeId===filtre);
+  if(deps.length===0){
+    list.innerHTML = '<p class="empty">Aucune dépense enregistrée.</p>';
+    return;
+  }
+  list.innerHTML = deps.map(txRowHtml).join('');
+}
+
+/* ---------------- Compte ---------------- */
+function renderComptePage(){
+  document.getElementById('compteTotal').textContent = fmt(totalCompte());
+  const cNA = document.getElementById('compteNonAffecte');
+  cNA.textContent = fmt(state.compte.nonAffecte);
+  cNA.classList.toggle('brick', state.compte.nonAffecte < 0);
+  cNA.classList.toggle('gold', state.compte.nonAffecte >= 0);
+  const list = document.getElementById('listHistorique');
+  if(state.transactions.length===0){
+    list.innerHTML = '<p class="empty">Aucune opération pour l\'instant.</p>';
+  } else {
+    list.innerHTML = state.transactions.map(txRowHtml).join('');
+  }
+}
+
+/* ---------------- Rendu global ---------------- */
+function renderAll(){
+  renderHeader();
+  renderDashboard();
+  renderEnveloppesPage();
+  renderDepensesPage();
+  renderComptePage();
+}
+
+/* ---------------- Navigation ---------------- */
+document.querySelectorAll('.nav-btn').forEach(btn=>{
+  btn.addEventListener('click', ()=>{
+    document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active');
+    document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+    document.getElementById('page-'+btn.dataset.page).classList.add('active');
+  });
+});
+
+function openOverlay(id){ document.getElementById(id).classList.add('show'); }
+function closeOverlay(id){ document.getElementById(id).classList.remove('show'); }
+document.querySelectorAll('[data-close]').forEach(el=>{
+  el.addEventListener('click', ()=>closeOverlay(el.dataset.close));
+});
+
+/* ---------------- Onboarding ---------------- */
+function maybeOnboard(){
+  if(!state.onboarded){ openOverlay('onboardOverlay'); }
+}
+document.getElementById('btnOnboardValider').addEventListener('click', ()=>{
+  const val = parseFloat(document.getElementById('onboardSolde').value);
+  const montant = isNaN(val) ? 0 : Math.max(0,val);
+  state.compte.soldeInitial = montant;
+  state.compte.nonAffecte = montant;
+  state.onboarded = true;
+  addTransaction('apport', montant, null, 'Solde de départ');
+  save();
+  closeOverlay('onboardOverlay');
+  renderAll();
+});
+
+/* ---------------- Nouvelle enveloppe ---------------- */
+function buildSwatches(){
+  const box = document.getElementById('envSwatches');
+  box.innerHTML = COLORS.map(c=>`<div class="swatch ${c===selectedColor?'sel':''}" style="background:${c}" data-color="${c}"></div>`).join('');
+  box.querySelectorAll('.swatch').forEach(s=>{
+    s.addEventListener('click', ()=>{
+      selectedColor = s.dataset.color;
+      box.querySelectorAll('.swatch').forEach(x=>x.classList.remove('sel'));
+      s.classList.add('sel');
+    });
+  });
+}
+document.getElementById('btnNewEnv').addEventListener('click', ()=>{
+  document.getElementById('envNom').value = '';
+  document.getElementById('envObjectif').value = '';
+  selectedColor = COLORS[state.enveloppes.length % COLORS.length];
+  buildSwatches();
+  openOverlay('envOverlay');
+});
+document.getElementById('btnEnvValider').addEventListener('click', ()=>{
+  const nom = document.getElementById('envNom').value.trim();
+  if(!nom){ alert("Merci d'indiquer un nom pour l'enveloppe."); return; }
+  const objectif = parseFloat(document.getElementById('envObjectif').value) || 0;
+  state.enveloppes.push({ id: uid(), nom, objectif, solde:0, couleur: selectedColor });
+  save();
+  closeOverlay('envOverlay');
+  renderAll();
+});
+
+/* ---------------- Ajouter des fonds à une enveloppe ---------------- */
+function openFunds(envId){
+  pendingEnvId = envId;
+  const env = state.enveloppes.find(e=>e.id===envId);
+  document.getElementById('fundsTitle').textContent = "Ajouter des fonds — " + env.nom;
+  document.getElementById('fundsDispo').textContent = fmt(state.compte.nonAffecte);
+  document.getElementById('fundsMontant').value = '';
+  openOverlay('fundsOverlay');
+}
+document.getElementById('btnFundsValider').addEventListener('click', ()=>{
+  const montant = parseFloat(document.getElementById('fundsMontant').value);
+  if(!montant || montant<=0){ alert("Merci d'indiquer un montant valide."); return; }
+  if(montant > state.compte.nonAffecte){
+    alert("Montant non affecté insuffisant pour ce transfert.\nDisponible : "+fmt(state.compte.nonAffecte));
+    return;
+  }
+  const env = state.enveloppes.find(e=>e.id===pendingEnvId);
+  env.solde += montant;
+  state.compte.nonAffecte -= montant;
+  addTransaction('allocation', montant, env.id, 'Transfert vers '+env.nom);
+  save();
+  closeOverlay('fundsOverlay');
+  renderAll();
+});
+
+/* ---------------- Suppression d'enveloppe ---------------- */
+function openDelete(envId){
+  pendingEnvId = envId;
+  openOverlay('delOverlay');
+}
+document.getElementById('btnDelValider').addEventListener('click', ()=>{
+  const env = state.enveloppes.find(e=>e.id===pendingEnvId);
+  if(env){
+    state.compte.nonAffecte += env.solde;
+    if(env.solde !== 0){
+      addTransaction('retrait', Math.abs(env.solde), env.id, 'Suppression de '+env.nom);
+    }
+    state.enveloppes = state.enveloppes.filter(e=>e.id!==pendingEnvId);
+  }
+  save();
+  closeOverlay('delOverlay');
+  renderAll();
+});
+
+/* ---------------- Actions sur cartes enveloppe (délégation) ---------------- */
+document.getElementById('listEnveloppes').addEventListener('click', (e)=>{
+  const btn = e.target.closest('button[data-action]');
+  if(!btn) return;
+  const id = btn.dataset.id;
+  const action = btn.dataset.action;
+  if(action==='fund') openFunds(id);
+  if(action==='del') openDelete(id);
+  if(action==='spend'){
+    document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));
+    document.querySelector('.nav-btn[data-page="depenses"]').classList.add('active');
+    document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+    document.getElementById('page-depenses').classList.add('active');
+    document.getElementById('depEnveloppe').value = id;
+  }
+});
+
+/* ---------------- Dépenses : ajout ---------------- */
+document.getElementById('btnAddDepense').addEventListener('click', ()=>{
+  const envId = document.getElementById('depEnveloppe').value;
+  const montant = parseFloat(document.getElementById('depMontant').value);
+  const description = document.getElementById('depDescription').value.trim();
+  const date = document.getElementById('depDate').value || todayISO();
+  if(!montant || montant<=0){ alert("Merci d'indiquer un montant valide."); return; }
+  const iso = new Date(date+'T12:00:00').toISOString();
+  if(envId){
+    const env = state.enveloppes.find(x=>x.id===envId);
+    if(montant > env.solde){
+      alert("Solde insuffisant dans « "+env.nom+" ».\nDisponible : "+fmt(env.solde));
+      return;
+    }
+    env.solde -= montant;
+    state.transactions.unshift({ id:uid(), date:iso, type:'depense', montant, enveloppeId:env.id, description });
+  } else {
+    if(montant > state.compte.nonAffecte){
+      alert("Montant non affecté insuffisant pour cette dépense.\nDisponible : "+fmt(state.compte.nonAffecte));
+      return;
+    }
+    state.compte.nonAffecte -= montant;
+    state.transactions.unshift({ id:uid(), date:iso, type:'depense', montant, enveloppeId:null, description });
+  }
+  save();
+  document.getElementById('depMontant').value='';
+  document.getElementById('depDescription').value='';
+  renderAll();
+});
+document.getElementById('filtreEnvDep').addEventListener('change', renderListeDepenses);
+
+/* ---------------- Compte : ajout d'argent ---------------- */
+document.getElementById('btnAjoutArgent').addEventListener('click', ()=>{
+  document.getElementById('compteMontant').value='';
+  document.getElementById('compteDescription').value='';
+  openOverlay('compteOverlay');
+});
+document.getElementById('btnCompteValider').addEventListener('click', ()=>{
+  const montant = parseFloat(document.getElementById('compteMontant').value);
+  const description = document.getElementById('compteDescription').value.trim();
+  if(!montant || montant<=0){ alert("Merci d'indiquer un montant valide."); return; }
+  state.compte.nonAffecte += montant;
+  addTransaction('apport', montant, null, description || 'Ajout au compte');
+  save();
+  closeOverlay('compteOverlay');
+  renderAll();
+});
+
+/* ---------------- Réinitialisation ---------------- */
+document.getElementById('btnResetAll').addEventListener('click', ()=>{
+  openOverlay('resetOverlay');
+});
+document.getElementById('btnResetValider').addEventListener('click', ()=>{
+  state = defaultState();
+  localStorage.removeItem(STORAGE_KEY);
+  save();
+  closeOverlay('resetOverlay');
+  document.getElementById('depDate').value = '';
+  document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));
+  document.querySelector('.nav-btn[data-page="dashboard"]').classList.add('active');
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.getElementById('page-dashboard').classList.add('active');
+  renderAll();
+  maybeOnboard();
+});
+
+/* ---------------- Service worker ---------------- */
+if('serviceWorker' in navigator){
+  window.addEventListener('load', ()=>{
+    navigator.serviceWorker.register('sw.js').catch(()=>{ /* pas grave si indisponible (ex. file://) */ });
+  });
+}
+
+/* ---------------- Démarrage ---------------- */
+maybeOnboard();
+renderAll();
+
+})();
+</script>
+</body>
+</html>
